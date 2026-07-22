@@ -1,0 +1,34 @@
+{
+  "name": "sprobat-dev",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "remoteUser": "ros",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/sprobat,type=bind",
+  "workspaceFolder": "/workspaces/sprobat",
+
+  // No host X server needed, Gazebo renders headless into its own internal
+  // Xvfb; the sim is viewed via foxglove_bridge in a browser tab instead
+  "containerEnv": {
+    // Burger, not Waffle: Nav2 only consumes /scan, and Burger's plain lidar
+    // never touches the renderer, unlike Waffle's much costlier RGBD camera.
+    "TURTLEBOT3_MODEL": "burger"
+  },
+  "runArgs": [
+    "--network=host",
+    "--privileged"
+  ],
+
+  "postCreateCommand": "bash -lc 'source /opt/ros/humble/setup.bash && colcon build --symlink-install'",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-vscode.cpptools",
+        "ms-python.python",
+        "ms-iot.vscode-ros",
+        "redhat.vscode-yaml"
+      ]
+    }
+  }
+}

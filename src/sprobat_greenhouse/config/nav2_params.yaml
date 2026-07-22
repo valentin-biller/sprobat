@@ -1,0 +1,307 @@
+# Nav2 parameters tuned for TurtleBot3 Burger in ~1 m greenhouse corridors.
+# Based on the stock nav2_bringup / turtlebot3 Humble param set. Every value
+# that differs from that default has a comment explaining why -- see also
+# the "Tuning" section of the top-level README for the summary version.
+
+amcl:
+  ros__parameters:
+    use_sim_time: true
+    alpha1: 0.2
+    alpha2: 0.2
+    alpha3: 0.2
+    alpha4: 0.2
+    alpha5: 0.2
+    base_frame_id: "base_footprint"
+    beam_skip_distance: 0.5
+    beam_skip_error_threshold: 0.9
+    beam_skip_threshold: 0.3
+    do_beamskip: false
+    global_frame_id: "map"
+    lambda_short: 0.1
+    laser_likelihood_max_dist: 2.0
+    laser_max_range: 3.5
+    laser_min_range: -1.0
+    laser_model_type: "likelihood_field"
+    max_beams: 60
+    max_particles: 2000
+    min_particles: 500
+    odom_frame_id: "odom"
+    pf_err: 0.05
+    pf_z: 0.99
+    recovery_alpha_fast: 0.0
+    recovery_alpha_slow: 0.0
+    resample_interval: 1
+    robot_model_type: "nav2_amcl::DifferentialMotionModel"
+    save_pose_rate: 0.5
+    sigma_hit: 0.2
+    tf_broadcast: true
+    transform_tolerance: 1.0
+    update_min_a: 0.2
+    update_min_d: 0.25
+    z_hit: 0.5
+    z_max: 0.05
+    z_rand: 0.5
+    z_short: 0.05
+    scan_topic: scan
+    # Seed AMCL at the robot's spawn pose so it publishes map->odom
+    # immediately -- no manual "2D Pose Estimate" click needed. These MUST
+    # match the x_pose/y_pose spawn defaults in greenhouse_bringup.launch.py
+    # (map frame == Gazebo world frame, since generate_map.py builds the map
+    # directly in world coordinates). Without this AMCL never localizes and
+    # the global costmap stalls on "transform from base_link to map ...
+    # frame does not exist".
+    set_initial_pose: true
+    initial_pose:
+      x: -1.0
+      y: 0.5
+      z: 0.0
+      yaw: 0.0
+
+bt_navigator:
+  ros__parameters:
+    use_sim_time: true
+    global_frame: map
+    robot_base_frame: base_link
+    odom_topic: /odom
+    bt_loop_duration: 100  # changed from 10 to reduce cpu laod
+    default_server_timeout: 20
+    # Stock recovery-and-replanning tree, unmodified -- its Spin/BackUp
+    # recovery isn't obstacle-aware in a ~1 m corridor, so mission_node.py
+    # preempts it via feedback instead of customizing the tree. See README
+    # "Recovery design & trade-off" for the full reasoning.
+    default_nav_to_pose_bt_xml: "$(find-pkg-share nav2_bt_navigator)/behavior_trees/navigate_to_pose_w_replanning_and_recovery.xml"
+    default_nav_through_poses_bt_xml: "$(find-pkg-share nav2_bt_navigator)/behavior_trees/navigate_through_poses_w_replanning_and_recovery.xml"
+    # plugin_lib_names intentionally left unset: bt_navigator's own default
+    # already registers every node the XMLs above use; a hand-truncated list
+    # fails to load with "Node not recognized: <node>".
+
+controller_server:
+  ros__parameters:
+    use_sim_time: true
+    controller_frequency: 10.0  # changed from 20.0 to reduce cpu laod
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.5
+    min_theta_velocity_threshold: 0.001
+    failure_tolerance: 0.3
+    progress_checker_plugin: "progress_checker"
+    goal_checker_plugins: ["general_goal_checker"]
+    controller_plugins: ["FollowPath"]
+
+    progress_checker:
+      plugin: "nav2_controller::SimpleProgressChecker"
+      # Stock 0.5 m/10 s reads the ~180 deg in-place row-to-row U-turn (lots
+      # of rotation, little translation) as "stuck" and wedges the robot in
+      # BT recovery. Smaller radius + longer window tolerates the turn.
+      required_movement_radius: 0.1
+      movement_time_allowance: 25.0
+
+    general_goal_checker:
+      plugin: "nav2_controller::SimpleGoalChecker"
+      # Tighter than the 0.25/0.25 default: rows are narrow, so we want the
+      # robot to actually stop centred at each waypoint instead of "close
+      # enough", which otherwise leaves it skewed into the next manoeuvre.
+      xy_goal_tolerance: 0.12
+      yaw_goal_tolerance: 0.15
+      stateful: true
+
+    # Regulated Pure Pursuit instead of the default DWB: DWB's sampled
+    # trajectories clip corners / oscillate ("wiggle") in a corridor only
+    # ~3x the robot's width; RPP tracks a single carrot point and slows near
+    # obstacles instead, smoother and cheaper here.
+    FollowPath:
+      plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
+      desired_linear_vel: 0.15
+      max_linear_accel: 1.5
+      max_linear_decel: 1.5
+      lookahead_dist: 0.4
+      min_lookahead_dist: 0.3
+      max_lookahead_dist: 0.6
+      lookahead_time: 1.2
+      rotate_to_heading_angular_vel: 1.0
+      transform_tolerance: 0.2
+      use_velocity_scaled_lookahead_dist: false
+      min_approach_linear_velocity: 0.03
+      approach_velocity_scaling_dist: 0.4
+      use_collision_detection: true
+      max_allowed_time_to_collision_up_to_carrot: 1.0
+      use_regulated_linear_velocity_scaling: true
+      use_cost_regulated_linear_velocity_scaling: true
+      # Half the default (0.90) -- the corridor is only ~1 m wide so cost
+      # regulation must already kick in well before the robot is within
+      # 0.9 m of *both* walls at once, or it never gets to drive at speed.
+      cost_scaling_dist: 0.45
+      cost_scaling_gain: 1.0
+      inflation_cost_scaling_factor: 4.0
+      regulated_linear_scaling_min_radius: 0.6
+      regulated_linear_scaling_min_speed: 0.08
+      use_rotate_to_heading: true
+      rotate_to_heading_min_angle: 0.75
+      max_angular_accel: 2.5
+      max_robot_pose_search_dist: 5.0
+      use_interpolation: true
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      use_sim_time: true
+      global_frame: odom
+      robot_base_frame: base_link
+      update_frequency: 10.0
+      publish_frequency: 10.0
+      rolling_window: true
+      # 3x3 m, i.e. slightly more than 2 corridor-widths on each side --
+      # big enough to see both crop rows plus one neighbour, small enough to
+      # stay cheap and not drag in irrelevant far-field cost. NOTE: Nav2 types
+      # costmap width/height as integer metres, so these must be whole numbers.
+      width: 3
+      height: 3
+      # Finer than the 0.05 m default: at 1 m corridor width, 0.05 m cells
+      # only give ~20 cells across the free lane, which was coarse enough to
+      # visibly stair-step the inflation gradient and bias planning off-centre.
+      resolution: 0.025
+      # TurtleBot3 Burger's actual footprint, not the padded default circle --
+      # biggest single factor in whether a 1 m corridor is even traversable.
+      # Derived from base_collision + wheel extents in turtlebot3_burger/model.sdf;
+      # matches the official 138x178mm ROBOTIS spec to within 2mm.
+      footprint: "[[0.038,0.089],[0.038,-0.089],[-0.102,-0.089],[-0.102,0.089]]"
+      # 2D obstacle_layer, not voxel_layer: the greenhouse floor is flat with
+      # no overhangs, so a 3D voxel grid (16 z-slices, raytraced per scan)
+      # detects nothing a 2D layer wouldn't, for real CPU cost -- one of the
+      # bigger remaining costs once the sim has no camera sensor to render.
+      # Same layer type global_costmap already uses below.
+      plugins: ["obstacle_layer", "inflation_layer"]
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 4.0
+        # Down from the 0.55 default: at 0.55, inflation from both crop-row
+        # walls overlaps across the whole 1 m width and saturates the
+        # corridor to near-lethal cost (caused the robot to refuse rows /
+        # hug one wall in early tuning). 0.25 still leaves >0.15 m hard
+        # clearance beyond the footprint's 0.089 m half-width.
+        inflation_radius: 0.25
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: true
+        observation_sources: scan
+        scan:
+          topic: /scan
+          max_obstacle_height: 0.6
+          clearing: true
+          marking: true
+          data_type: "LaserScan"
+          raytrace_max_range: 3.0
+          raytrace_min_range: 0.0
+          obstacle_max_range: 2.5
+          obstacle_min_range: 0.0
+      always_send_full_costmap: true
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      use_sim_time: true
+      global_frame: map
+      robot_base_frame: base_link
+      update_frequency: 1.0
+      publish_frequency: 1.0
+      # Matches maps/greenhouse.yaml's resolution so global planning cells
+      # line up 1:1 with the static map instead of being resampled.
+      resolution: 0.05
+      footprint: "[[0.038,0.089],[0.038,-0.089],[-0.102,-0.089],[-0.102,0.089]]"  # see local_costmap comment
+      track_unknown_space: true
+      plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: true
+        observation_sources: scan
+        scan:
+          topic: /scan
+          max_obstacle_height: 0.6
+          clearing: true
+          marking: true
+          data_type: "LaserScan"
+          raytrace_max_range: 3.0
+          raytrace_min_range: 0.0
+          obstacle_max_range: 2.5
+          obstacle_min_range: 0.0
+      static_layer:
+        plugin: "nav2_costmap_2d::StaticLayer"
+        map_subscribe_transient_local: true
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 4.0
+        inflation_radius: 0.25  # see local_costmap comment -- same reasoning
+      always_send_full_costmap: true
+
+map_server:
+  ros__parameters:
+    use_sim_time: true
+    yaml_filename: ""  # supplied via the `map` launch argument
+
+planner_server:
+  ros__parameters:
+    use_sim_time: true
+    planner_plugins: ["GridBased"]
+    GridBased:
+      plugin: "nav2_navfn_planner/NavfnPlanner"
+      tolerance: 0.2
+      use_astar: false
+      allow_unknown: false
+
+behavior_server:
+  ros__parameters:
+    use_sim_time: true
+    local_costmap_topic: local_costmap/costmap_raw
+    global_costmap_topic: global_costmap/costmap_raw
+    local_footprint_topic: local_costmap/published_footprint
+    global_footprint_topic: global_costmap/published_footprint
+    cycle_frequency: 10.0
+    behavior_plugins: ["spin", "backup", "drive_on_heading", "wait"]
+    spin:
+      plugin: "nav2_behaviors/Spin"
+    backup:
+      plugin: "nav2_behaviors/BackUp"
+    drive_on_heading:
+      plugin: "nav2_behaviors/DriveOnHeading"
+    wait:
+      plugin: "nav2_behaviors/Wait"
+    global_frame: odom
+    robot_base_frame: base_link
+    transform_timeout: 0.1
+    simulate_ahead_time: 2.0
+    max_rotational_vel: 0.8
+    min_rotational_vel: 0.2
+    rotational_acc_lim: 2.0
+    # Note: BackUp's actual distance/speed (and Spin's angle) are BT action
+    # inputs, not behavior_server params -- we keep the stock
+    # navigate_to_pose_w_replanning_and_recovery.xml values (-0.15 m backup),
+    # which are already conservative enough for the ~0.35 m of clearance on
+    # either side of the robot in-row.
+
+waypoint_follower:
+  ros__parameters:
+    use_sim_time: true
+    loop_rate: 20
+    stop_on_failure: false
+    waypoint_task_executor_plugin: "wait_at_waypoint"
+    wait_at_waypoint:
+      plugin: "nav2_waypoint_follower::WaitAtWaypoint"
+      enabled: true
+      waypoint_pause_duration: 0
+
+velocity_smoother:
+  ros__parameters:
+    use_sim_time: true
+    smoothing_frequency: 20.0
+    scale_velocities: false
+    feedback: "OPEN_LOOP"
+    # TurtleBot3 Burger's real limits are higher, but capping well below
+    # them keeps the RPP controller's cost-regulated slow-down authoritative
+    # instead of fighting a smoother that wants to accelerate back up.
+    max_velocity: [0.18, 0.0, 1.0]
+    min_velocity: [-0.18, 0.0, -1.0]
+    max_accel: [1.5, 0.0, 2.5]
+    max_decel: [-1.5, 0.0, -2.5]
+    odom_topic: "odom"
+    odom_duration: 0.1
+    deadband_velocity: [0.0, 0.0, 0.0]
+    velocity_timeout: 1.0

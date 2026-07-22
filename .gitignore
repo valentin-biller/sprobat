@@ -1,0 +1,13 @@
+# colcon workspace build artefacts
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Editor/OS cruft
+.vscode/
+.DS_Store

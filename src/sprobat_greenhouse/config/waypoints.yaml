@@ -1,0 +1,26 @@
+# Field geometry for boustrophedon coverage of the 3-row greenhouse world
+# (worlds/greenhouse.world). mission_node turns this into a *direction-aware*
+# sequence of NavigateToPose goals at runtime (see waypoint_loader.load_field and
+# mission_node.plan_row): it enters each row from whichever headland the robot is
+# currently in, so a skipped/blocked row does not force a cross-field detour.
+#
+# Geometry (all in the map frame, metres):
+#   rows_y            crop-row centrelines, in coverage order. Rows are 1 m wide,
+#                     separated by walls at y=0,1,2,3 -- see the world file.
+#   row_west_x/east_x coverage endpoints, just inside the headland at each end of
+#                     the 6 m rows (walls span x=[0,6]).
+#   turnaround_*_x    turn pose x in each ~1.5 m-deep headland. Pulled off the
+#                     boundary walls (x=-1.5 / 7.5) so the two in-place ~90 deg
+#                     turns mission_node.plan_row/drive_to_waypoint use to
+#                     convert the 180 deg row-to-row reversal into explicit
+#                     turn-then-straight legs happen out in open headland
+#                     space, not right at the crop-row wall tips. ~0.55 m
+#                     clearance from the boundary, ~0.7 m from the crop-row tips.
+#   start_side        headland the robot spawns nearest (x=-1.0 -> west).
+field:
+  rows_y: [0.5, 1.5, 2.5]
+  row_west_x: -0.5
+  row_east_x: 6.5
+  turnaround_west_x: -0.7
+  turnaround_east_x: 6.7
+  start_side: west

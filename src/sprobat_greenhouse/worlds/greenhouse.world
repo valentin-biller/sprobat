@@ -1,0 +1,168 @@
+<?xml version="1.0" ?>
+<!--
+  Small greenhouse mock-up: 3 parallel ~1 m crop-row corridors, 6 m long,
+  with a 1.5 m headland at each end for turning.
+
+  Layout (top-down, X = row direction, Y = across rows):
+    y=3.5 ───────────────────────────── boundary
+    y=3.0 ───────────────────────────── row wall (crop row)
+             row 3 (2.0 < y < 3.0)
+    y=2.0 ───────────────────────────── row wall
+             row 2 (1.0 < y < 2.0)
+    y=1.0 ───────────────────────────── row wall
+             row 1 (0.0 < y < 1.0)
+    y=0.0 ───────────────────────────── row wall
+    y=-0.5 ──────────────────────────── boundary
+           x=-1.5 (headland)   x=0   row length 6 m   x=6   (headland) x=7.5
+
+  Row walls span only x=[0,6] so the headland (x<0 or x>6) is open and the
+  robot can traverse freely between row ends, same as a real headland.
+-->
+<sdf version="1.6">
+  <world name="greenhouse">
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+
+    <physics type="ode">
+      <!-- 250 Hz x 0.004 s step keeps the same 1x real_time_factor as the
+           1000 Hz x 0.001 s default for about 4x fewer physics steps/sec,
+           the single largest remaining CPU cost once the sim has no camera
+           sensor to render (see TURTLEBOT3_MODEL=burger in devcontainer.json). -->
+      <real_time_update_rate>250.0</real_time_update_rate>
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>1</real_time_factor>
+    </physics>
+
+    <scene>
+      <shadows>false</shadows>
+    </scene>
+
+    <!-- Outer boundary so the robot / costmap stay bounded -->
+    <model name="boundary_south">
+      <static>true</static>
+      <pose>3 -0.5 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>9.0 0.08 0.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>9.0 0.08 0.5</size></box></geometry>
+          <material><ambient>0.6 0.4 0.2 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="boundary_north">
+      <static>true</static>
+      <pose>3 3.5 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>9.0 0.08 0.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>9.0 0.08 0.5</size></box></geometry>
+          <material><ambient>0.6 0.4 0.2 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="boundary_west">
+      <static>true</static>
+      <pose>-1.5 1.5 0.25 0 0 1.5708</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>4.0 0.08 0.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>4.0 0.08 0.5</size></box></geometry>
+          <material><ambient>0.6 0.4 0.2 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="boundary_east">
+      <static>true</static>
+      <pose>7.5 1.5 0.25 0 0 1.5708</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>4.0 0.08 0.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>4.0 0.08 0.5</size></box></geometry>
+          <material><ambient>0.6 0.4 0.2 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Crop row walls at y = 0, 1, 2, 3 -> three 1 m corridors between them -->
+    <model name="crop_row_wall_0">
+      <static>true</static>
+      <pose>3 0.0 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>6.0 0.08 0.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>6.0 0.08 0.5</size></box></geometry>
+          <material><ambient>0.1 0.5 0.1 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="crop_row_wall_1">
+      <static>true</static>
+      <pose>3 1.0 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>6.0 0.08 0.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>6.0 0.08 0.5</size></box></geometry>
+          <material><ambient>0.1 0.5 0.1 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="crop_row_wall_2">
+      <static>true</static>
+      <pose>3 2.0 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>6.0 0.08 0.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>6.0 0.08 0.5</size></box></geometry>
+          <material><ambient>0.1 0.5 0.1 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="crop_row_wall_3">
+      <static>true</static>
+      <pose>3 3.0 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>6.0 0.08 0.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>6.0 0.08 0.5</size></box></geometry>
+          <material><ambient>0.1 0.5 0.1 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <!--
+      Optional dynamic obstacle for the recovery-behaviour test.
+      Not spawned by default: bringup includes this world unconditionally,
+      but the obstacle itself is spawned at runtime (see
+      greenhouse_bringup.launch.py, spawn_obstacle:=true) via
+      `ros2 run gazebo_ros spawn_entity.py`, so it never appears in the
+      pre-baked static map used for localisation: it must look
+      "unexpected" to Nav2, exactly like a real blockage would.
+    -->
+  </world>
+</sdf>
