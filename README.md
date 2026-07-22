@@ -4,18 +4,15 @@
 <tr>
 <td align="center" width="33%">
 <b>Obstacle-Free Run</b><br>
-<a href="docs/obstacle_free.mp4">docs/demo_obstacle_free.mp4</a><br>
-<sub>(drop the recording here)</sub>
+<a href="docs/obstacle_free_h264.mp4">docs/demo_obstacle_free.mp4</a><br>
 </td>
 <td align="center" width="33%">
 <b>Obstacle Recovery Run</b><br>
 <a href="docs/obstacle_run.mp4">docs/demo_obstacle_run.mp4</a><br>
-<sub>(drop the recording here)</sub>
 </td>
 <td align="center" width="33%">
 <b>CPU Usage</b><br>
 <img src="docs/cpu_usage.png" alt="CPU Usage" width="100%"><br>
-<sub>(drop the image here)</sub>
 </td>
 </tr>
 </table>
