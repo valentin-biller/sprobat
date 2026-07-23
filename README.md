@@ -5,14 +5,14 @@
 <td align="center" width="33%">
 <b>Obstacle-Free Run</b><br><br>
   <video width="446" height="290" controls autoplay muted>
-      <source src="docs/obstacle_free.mp4" type="video/mp4">
+      <source src="docs/obstacle_free_h264.mp4" type="video/mp4">
       Your browser does not support the video tag.
   </video>
 </td>
 <td align="center" width="33%">
   <b>Obstacle Recovery Run</b><br><br>
   <video width="446" height="290" controls autoplay muted>
-    <source src="docs/obstacle_run.mp4" type="video/mp4">
+    <source src="docs/obstacle_run_h264.mp4" type="video/mp4">
     Your browser does not support the video tag.
   </video>
 </td>
