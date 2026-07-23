@@ -3,23 +3,23 @@
 <table>
 <tr>
 <td align="center" width="33%">
-<b>Obstacle-Free Run</b><br><br>
-  <video width="446" height="290" controls autoplay muted>
-      <source src="docs/obstacle_free_h264.mp4" type="video/mp4">
-      Your browser does not support the video tag.
-  </video>
+  <b>Obstacle-Free Run</b><br><br>
+  <a href="docs/obstacle_free.mp4">
+    <img src="docs/obstacle_free.gif" height="250" alt="Obstacle-Free Run">
+  </a><br>
+  <!-- <sub><a href="docs/obstacle_free_h264.mp4">Watch original .mp4</a></sub> -->
 </td>
 <td align="center" width="33%">
   <b>Obstacle Recovery Run</b><br><br>
-  <video width="446" height="290" controls autoplay muted>
-    <source src="docs/obstacle_run_h264.mp4" type="video/mp4">
-    Your browser does not support the video tag.
-  </video>
+  <a href="docs/obstacle_run.mp4">
+    <img src="docs/obstacle_run.gif" height="250" alt="Obstacle Recovery Run">
+  </a><br>
+  <!-- <sub><a href="docs/obstacle_run_h264.mp4">Watch original .mp4</a></sub> -->
 </td>
 <td align="center" width="33%">
   <b>CPU Usage</b><br><br>
   <img src="docs/cpu_usage.png" alt="CPU Usage" height="100%"><br>
-  </td>
+</td>
 </tr>
 </table>
 
