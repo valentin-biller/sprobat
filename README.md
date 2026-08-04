@@ -33,9 +33,7 @@ and skips a row instead of aborting the whole run if it's blocked.
 > **Honesty Note:** no Gazebo GUI was available while building and testing
 > this (developed on macOS, no Linux machine on hand) - everything was
 > verified headless, watching Nav2/TF/costmaps/the mission live through
-> Foxglove (see "Viewing the sim") rather than Gazebo's own client. Treat the
-> first bring-up as a real first run, and see "Troubleshooting" for the most
-> likely snags.
+> Foxglove rather than Gazebo's own client.
 
 ## Repository Layout
 
@@ -88,7 +86,7 @@ pkill -9 -f "gzserver|component_container|foxglove_bridge|robot_state_publisher|
 ros2 launch sprobat_greenhouse greenhouse_bringup.launch.py
 ```
 
-Gazebo renders headless into its own internal virtual display; Nav2 comes up ~8 s later, once the robot has spawned, already localized (no manual "2D Pose Estimate" needed).
+Gazebo renders headless into its own internal virtual display; Nav2 comes up a few seconds later, once the robot has spawned, already localized (no manual "2D Pose Estimate" needed).
 
 **Viewing the Sim** (one browser tab, no host X server, no VNC)
 
@@ -139,7 +137,7 @@ Runs all five test files (`test_mission_node_unit.py`'s mocked-Nav2-client state
 - **tighter goal tolerance** (0.25 -> 0.12 m xy) so the robot stops centred at each row-end waypoint instead of skewed into the next manoeuvre.
 - **velocity smoother capped at 0.18 m/s**, well under TurtleBot3's real limits, so it doesn't fight RPP's cost-regulated slow-down.
 
-## Recovery design & trade-off
+## Recovery Design & Trade-Off
 
 **Where it lives:** mission-node level (`mission_node.py`), on top of Nav2's own stock behaviour tree, left un-customized. Nav2's BT already tries clear-costmaps -> spin -> wait -> back-up before a goal is reported failed. On top of that, the mission node retries the same waypoint once (`row_retries`, default 1); if it still fails, it abandons the rest of that row, publishes `ROW_FAILED_SKIPPING`, and moves to the next row's entry.
 
@@ -149,7 +147,7 @@ Runs all five test files (`test_mission_node_unit.py`'s mocked-Nav2-client state
 
 If a requirement changed to "recover *within* a row instead of only at its ends" (e.g. detour around a mid-corridor blockage), that would push the logic into a custom BT recovery node or a costmap-based local re-route, since mid-row recovery needs the planner's spatial reasoning, not just mission bookkeeping.
 
-## Bonus: ros2_control awareness
+## `ros2_control` awareness
 
 `ros2_control` sits between Nav2, the mission node and the wheels as a hardware-abstraction layer: `controller_manager` loads a controller (e.g. `diff_drive_controller`) that talks only to an abstract `hardware_interface::SystemInterface` - a plugin exposing `read()`/`write()` for joint commands and states. In simulation that plugin is `gazebo_ros2_control/GazeboSystem`, forwarding to Gazebo's own joints; on real hardware it would be a custom plugin talking to motor drivers over serial/CAN/etc.
 
